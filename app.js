@@ -7,6 +7,7 @@ require('./models/riwayat.model'); // daftarkan model agar tabelnya dibuat
 const { port, appName } = require('./config/app.config');
 const logger = require('./middlewares/logger');
 const errorHandler = require('./middlewares/errorHandler');
+const securityHeaders = require('./middlewares/securityHeaders');
 const pageRoutes = require('./routes/page.routes');
 const apiRoutes = require('./routes/api.routes');
 const chatRoutes = require('./routes/chat.routes');
@@ -24,6 +25,9 @@ app.set('views', path.join(__dirname, 'views'));
 
 // Middleware logger dipasang paling awal agar semua request tercatat
 app.use(logger);
+// Header keamanan (CSP dll.) untuk semua respons
+app.disable('x-powered-by');
+app.use(securityHeaders);
 
 // Agar body JSON dari frontend terbaca di req.body
 app.use(express.json({ limit: '100kb' }));
