@@ -42,12 +42,17 @@ app.use('/', pageRoutes);
 // 404 handler (harus paling akhir)
 app.use(pageController.notFound);
 
-// Buat tabel jika belum ada. Jika database mati, aplikasi tetap jalan (fitur AI tidak butuh database).
-sequelize
-  .sync()
-  .then(() => console.log('Database terhubung, tabel siap'))
-  .catch((err) => console.error('Database tidak terhubung, fitur riwayat tidak tersedia:', err.message));
+// Sinkronisasi database dan listen hanya jalan jika app.js dieksekusi langsung (bukan saat dites)
+if (require.main === module) {
+  // Buat tabel jika belum ada. Jika database mati, aplikasi tetap jalan (fitur AI tidak butuh database).
+  sequelize
+    .sync()
+    .then(() => console.log('Database terhubung, tabel siap'))
+    .catch((err) => console.error('Database tidak terhubung, fitur riwayat tidak tersedia:', err.message));
 
-app.listen(port, () => {
-  console.log(`${appName} berjalan di http://localhost:${port}`);
-});
+  app.listen(port, () => {
+    console.log(`${appName} berjalan di http://localhost:${port}`);
+  });
+}
+
+module.exports = app;
