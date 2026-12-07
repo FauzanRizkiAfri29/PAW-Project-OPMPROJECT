@@ -6,6 +6,7 @@ require('./models/riwayat.model'); // daftarkan model agar tabelnya dibuat
 
 const { port, appName } = require('./config/app.config');
 const logger = require('./middlewares/logger');
+const errorHandler = require('./middlewares/errorHandler');
 const pageRoutes = require('./routes/page.routes');
 const apiRoutes = require('./routes/api.routes');
 const chatRoutes = require('./routes/chat.routes');
@@ -25,7 +26,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(logger);
 
 // Agar body JSON dari frontend terbaca di req.body
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // File statis (CSS, gambar, JS frontend) dari folder public
 app.use(express.static(path.join(__dirname, 'public')));
@@ -41,6 +42,8 @@ app.use('/', pageRoutes);
 
 // 404 handler (harus paling akhir)
 app.use(pageController.notFound);
+// Error handler (harus paling akhir, setelah 404)
+app.use(errorHandler);
 
 // Sinkronisasi database dan listen hanya jalan jika app.js dieksekusi langsung (bukan saat dites)
 if (require.main === module) {
