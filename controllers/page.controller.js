@@ -14,3 +14,15 @@ exports.home = (req, res) => {
 exports.notFound = (req, res) => {
   res.status(404).render('404', { title: 'Halaman tidak ditemukan', path: req.originalUrl });
 };
+
+// GET /demo/escaping -> halaman demo perbedaan <%= %> dan <%- %>
+exports.demoEscaping = (req, res) => {
+  // Input pengguna hanya boleh berupa teks dan dibatasi panjangnya
+  const teks = typeof req.query.teks === 'string' ? req.query.teks.slice(0, 200) : '';
+  res.render('demo-escaping', {
+    title: 'Demo Escaping',
+    teks,
+    // Teks tetap milik server (BUKAN input pengguna), aman dipakai pada <%- %>
+    contoh: '<b>tebal</b> dan <i>miring</i>',
+  });
+};

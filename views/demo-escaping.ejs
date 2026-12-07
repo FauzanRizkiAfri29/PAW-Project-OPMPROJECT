@@ -1,0 +1,44 @@
+<%- include('partials/header', { title: title, active: 'demo' }) %>
+
+  <main class="content">
+
+    <div class="left">
+
+      <section class="card">
+        <h2>Demo HTML Escaping</h2>
+        <p class="muted">
+          Teks contoh dari server: <code><%= contoh %></code>
+        </p>
+
+        <h3>Pakai &lt;%= %&gt; (di-escape, aman)</h3>
+        <p><%= contoh %></p>
+
+        <h3>Pakai &lt;%- %&gt; (mentah, tag dirender browser)</h3>
+        <p><%- contoh %></p>
+      </section>
+
+      <section class="card">
+        <h2>Uji dengan teks sendiri</h2>
+        <p class="muted">
+          Teks yang kamu ketik hanya ditampilkan dengan &lt;%= %&gt;. Kolom mentah sengaja tidak menerima input pengguna.
+        </p>
+        <form method="get" action="/demo/escaping">
+          <input type="text" name="teks" maxlength="200" value="<%= teks %>" placeholder="Contoh: &lt;script&gt;alert(1)&lt;/script&gt;">
+          <button type="submit" class="btn">Tampilkan</button>
+        </form>
+        <% if (teks) { %>
+          <p>Hasil (di-escape): <%= teks %></p>
+        <% } %>
+      </section>
+
+    </div>
+
+    <aside class="card">
+      <h2>Penjelasan</h2>
+      <p class="muted"><code>&lt;%= %&gt;</code> mengubah <code>&lt;</code> menjadi <code>&amp;lt;</code> sehingga tag tampil sebagai teks.</p>
+      <p class="muted"><code>&lt;%- %&gt;</code> tidak mengubah apa pun. Jika diisi input pengguna, script di dalamnya akan dijalankan browser (XSS). Karena itu aplikasi ini hanya memakai <code>&lt;%= %&gt;</code> untuk data dinamis.</p>
+    </aside>
+
+  </main>
+
+<%- include('partials/footer') %>

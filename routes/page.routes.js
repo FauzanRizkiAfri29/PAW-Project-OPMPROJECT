@@ -14,5 +14,6 @@ router.get('/guru/materi', materiController.renderMateriPage);
 router.get('/guru/soal', soalController.renderSoalPage);
 router.get('/guru/riwayat', riwayatController.renderRiwayatPage);
 router.get('/kuis', kuisController.renderKuisPage);
+router.get('/demo/escaping', pageController.demoEscaping);
 
 module.exports = router;
