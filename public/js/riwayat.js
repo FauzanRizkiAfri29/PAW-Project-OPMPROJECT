@@ -1,4 +1,6 @@
 const filterEl = document.getElementById('filter-jenis');
+const cariEl = document.getElementById('cari-topik');
+let timerCari = null;
 const loadingEl = document.getElementById('loading');
 const kosongEl = document.getElementById('kosong');
 const errorEl = document.getElementById('alert-error');
@@ -147,8 +149,10 @@ function renderDaftar(items) {
 async function muat() {
   loadingEl.hidden = false;
   try {
-    const jenis = filterEl.value;
-    const url = jenis ? `/api/riwayat?jenis=${jenis}` : '/api/riwayat';
+    const params = new URLSearchParams();
+    if (filterEl.value) params.set('jenis', filterEl.value);
+    if (cariEl.value.trim()) params.set('q', cariEl.value.trim());
+    const url = params.toString() ? `/api/riwayat?${params}` : '/api/riwayat';
     const { data } = await panggilApi(url);
     errorEl.hidden = true;
     renderDaftar(data);
@@ -164,6 +168,14 @@ async function muat() {
 filterEl.addEventListener('change', () => {
   tutupDetail();
   muat();
+});
+
+cariEl.addEventListener('input', () => {
+  clearTimeout(timerCari);
+  timerCari = setTimeout(() => {
+    tutupDetail();
+    muat();
+  }, 300);
 });
 
 muat();

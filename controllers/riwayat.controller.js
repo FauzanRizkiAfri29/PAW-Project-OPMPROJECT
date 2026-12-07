@@ -1,6 +1,14 @@
 const Riwayat = require('../models/riwayat.model');
+const { Op } = require('sequelize');
+const { bersihkanTeks } = require('../utils/sanitize');
 
 const BATAS_DAFTAR = 50;
+const MAX_CARI = 100;
+
+// Escape wildcard LIKE agar '%' dan '_' dicari sebagai teks biasa
+function escapeLike(teks) {
+  return teks.replace(/[\\%_]/g, '\\$&');
+}
 
 // Soal disimpan sebagai teks JSON, jadi diubah kembali ke array saat dikirim ke klien
 function bentukItem(r, denganIsi) {
@@ -45,13 +53,29 @@ async function create(req, res) {
   }
 }
 
-// GET /api/riwayat?jenis=materi|soal
+// GET /api/riwayat?jenis=materi|soal&q=kata
 async function list(req, res) {
   try {
     const where = {};
     if (req.query.jenis === 'materi' || req.query.jenis === 'soal') {
       where.jenis = req.query.jenis;
     }
+
+    if (req.query.q !== undefined) {
+      // Array/objek (?q[]=a) ditolak; hanya teks yang boleh dipakai mencari
+      if (typeof req.query.q !== 'string') {
+        return res.status(400).json({ success: false, message: 'Kata kunci pencarian harus berupa teks.' });
+      }
+      const q = bersihkanTeks(req.query.q);
+      if (q.length > MAX_CARI) {
+        return res.status(400).json({ success: false, message: `Kata kunci maksimal ${MAX_CARI} karakter.` });
+      }
+      if (q) {
+        // Nilai dikirim sebagai parameter, bukan digabung ke teks SQL
+        where.topik = { [Op.like]: `%${escapeLike(q)}%` };
+      }
+    }
+
     const baris = await Riwayat.findAll({
       where,
       order: [['createdAt', 'DESC']],
