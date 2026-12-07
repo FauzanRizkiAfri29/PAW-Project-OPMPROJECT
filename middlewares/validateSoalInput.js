@@ -4,6 +4,13 @@ const MIN_JUMLAH = 1;
 const MAX_JUMLAH = 10;
 const DEFAULT_JUMLAH = 5;
 
+// Hanya angka asli atau string berisi digit saja yang diterima (true, [3], "1e1" ditolak)
+function bacaJumlah(nilai) {
+  if (typeof nilai === "number") return nilai;
+  if (typeof nilai === "string" && /^\d+$/.test(nilai.trim())) return Number(nilai.trim());
+  return NaN;
+}
+
 function validateSoalInput(req, res, next) {
   const { topik, jumlah } = req.body || {};
 
@@ -25,7 +32,7 @@ function validateSoalInput(req, res, next) {
   // Jumlah soal opsional; jika kosong dipakai nilai bawaan
   let jumlahFinal = DEFAULT_JUMLAH;
   if (jumlah !== undefined && jumlah !== null && jumlah !== "") {
-    jumlahFinal = Number(jumlah);
+      jumlahFinal = bacaJumlah(jumlah);
     if (!Number.isInteger(jumlahFinal) || jumlahFinal < MIN_JUMLAH || jumlahFinal > MAX_JUMLAH) {
       return res.status(400).json({
         success: false,
