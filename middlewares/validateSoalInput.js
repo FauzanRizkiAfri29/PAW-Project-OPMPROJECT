@@ -1,3 +1,4 @@
+const { bersihkanTeks } = require("../utils/sanitize");
 const MIN_TOPIK = 3;
 const MAX_TOPIK = 100;
 const MIN_JUMLAH = 1;

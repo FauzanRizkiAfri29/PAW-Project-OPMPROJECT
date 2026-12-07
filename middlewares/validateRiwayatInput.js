@@ -1,4 +1,5 @@
 const { normalisasiSoal } = require('../services/soal.service');
+const { bersihkanTeks } = require('../utils/sanitize');
 
 const MIN_TOPIK = 3;
 const MAX_TOPIK = 100;
@@ -16,7 +17,8 @@ function validateRiwayatInput(req, res, next) {
     return tolak(res, "Jenis harus 'materi' atau 'soal'.");
   }
 
-  if (typeof topik !== 'string' || topik.trim().length < MIN_TOPIK || topik.trim().length > MAX_TOPIK) {
+  const topikBersih = typeof topik === 'string' ? bersihkanTeks(topik) : '';
+  if (topikBersih.length < MIN_TOPIK || topikBersih.length > MAX_TOPIK) {
     return tolak(res, `Topik wajib diisi, ${MIN_TOPIK}-${MAX_TOPIK} karakter.`);
   }
 
@@ -40,7 +42,7 @@ function validateRiwayatInput(req, res, next) {
     req.body.isi = JSON.stringify(bersih);
   }
 
-  req.body.topik = topik.trim();
+  req.body.topik = topikBersih;
   next();
 }
 
