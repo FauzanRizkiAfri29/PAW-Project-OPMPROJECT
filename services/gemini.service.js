@@ -9,6 +9,11 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Fungsi umum: kirim isi + instruksi sistem ke Gemini, ulangi otomatis jika layanan sibuk.
 // Dipakai bersama oleh chat, generator materi, dan generator soal.
 async function generateText(contents, systemInstruction, extraConfig = {}) {
+  if (!ai) {
+    const err = new Error("GEMINI_API_KEY belum diisi di file .env");
+    err.code = "NO_API_KEY";
+    throw err;
+  }
   let lastError;
 
   for (let attempt = 1; attempt <= MAX_RETRY; attempt++) {

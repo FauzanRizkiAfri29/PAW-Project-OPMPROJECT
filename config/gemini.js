@@ -1,11 +1,10 @@
 require("dotenv").config();
 const { GoogleGenAI } = require("@google/genai");
 
-if (!process.env.GEMINI_API_KEY) {
-  throw new Error("GEMINI_API_KEY belum diisi di file .env");
-}
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// Jika API key kosong, aplikasi tetap menyala (ai = null). Error ditangani saat fitur AI dipakai.
+const ai = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+  : null;
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 module.exports = { ai, MODEL };
