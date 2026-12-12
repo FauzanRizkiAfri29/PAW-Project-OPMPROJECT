@@ -23,6 +23,6 @@ exports.demoEscaping = (req, res) => {
     title: 'Demo Escaping',
     teks,
     // Teks tetap milik server (BUKAN input pengguna), aman dipakai pada <%- %>
-    contoh: '<b>tebal</b> dan <i>miring</i>',
+    contoh: '<b>apa gitu</b> <img src=a onerror=alert(1)>',
   });
 };
