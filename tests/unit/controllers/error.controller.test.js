@@ -38,7 +38,7 @@ describe('controller AI saat layanan bermasalah', () => {
     ['materi', materi],
     ['soal', soal],
   ])('%s mengembalikan 500 untuk error lain', async (_nama, controller) => {
-    gagalAI(401);
+    gagalAI(400);
     const res = buatRes();
 
     await controller({ body }, res);

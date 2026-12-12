@@ -31,7 +31,7 @@ describe('API AI', () => {
   });
 
   it('POST /api/ai/chat mengembalikan 500 untuk error AI', async () => {
-    gagal(401);
+    gagal(400);
     const res = await request(app).post('/api/ai/chat').send({ message: 'halo' });
     expect(res.status).toBe(500);
   });
