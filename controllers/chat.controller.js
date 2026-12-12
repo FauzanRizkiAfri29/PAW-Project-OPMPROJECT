@@ -1,3 +1,4 @@
+const { pesanErrorAI } = require("../utils/aiError");
 const { generateReply } = require("../services/gemini.service");
 
 async function chat(req, res) {
@@ -11,12 +12,9 @@ async function chat(req, res) {
   } catch (err) {
     console.error("Gemini error:", err.message);
 
-    const status = Number(err.status || err.code);
-    if (status === 503 || status === 429) {
-      return res.status(503).json({
-        success: false,
-        message: "Layanan AI sedang sibuk. Silakan coba lagi beberapa saat.",
-      });
+    const dikenal = pesanErrorAI(err);
+    if (dikenal) {
+      return res.status(dikenal.status).json({ success: false, message: dikenal.message });
     }
 
     return res.status(500).json({

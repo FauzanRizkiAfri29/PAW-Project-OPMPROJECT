@@ -1,3 +1,4 @@
+const { pesanErrorAI } = require("../utils/aiError");
 const { generateMateri } = require("../services/materi.service");
 
 // POST /api/ai/materi
@@ -19,12 +20,9 @@ async function materi(req, res) {
       });
     }
 
-    const status = Number(err.status || err.code);
-    if (status === 503 || status === 429) {
-      return res.status(503).json({
-        success: false,
-        message: "Layanan AI sedang sibuk. Silakan coba lagi beberapa saat.",
-      });
+    const dikenal = pesanErrorAI(err);
+    if (dikenal) {
+      return res.status(dikenal.status).json({ success: false, message: dikenal.message });
     }
 
     return res.status(500).json({
