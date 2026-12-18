@@ -1,14 +1,7 @@
-const Riwayat = require('../models/riwayat.model');
-const { Op } = require('sequelize');
+const riwayatService = require('../services/riwayat.service');
 const { bersihkanTeks } = require('../utils/sanitize');
 
-const BATAS_DAFTAR = 50;
 const MAX_CARI = 100;
-
-// Escape wildcard LIKE agar '%' dan '_' dicari sebagai teks biasa
-function escapeLike(teks) {
-  return teks.replace(/[\\%_]/g, '\\$&');
-}
 
 // Soal disimpan sebagai teks JSON, jadi diubah kembali ke array saat dikirim ke klien
 function bentukItem(r, denganIsi) {
@@ -46,7 +39,7 @@ function tanganiError(res, err, pesanUmum) {
 async function create(req, res) {
   try {
     const { jenis, topik, isi } = req.body;
-    const r = await Riwayat.create({ jenis, topik, isi });
+    const r = await riwayatService.simpanRiwayat({ jenis, topik, isi });
     return res.status(201).json({ success: true, data: bentukItem(r, false) });
   } catch (err) {
     return tanganiError(res, err, 'Gagal menyimpan ke riwayat.');
@@ -56,31 +49,19 @@ async function create(req, res) {
 // GET /api/riwayat?jenis=materi|soal&q=kata
 async function list(req, res) {
   try {
-    const where = {};
-    if (req.query.jenis === 'materi' || req.query.jenis === 'soal') {
-      where.jenis = req.query.jenis;
-    }
-
+    let q = '';
     if (req.query.q !== undefined) {
       // Array/objek (?q[]=a) ditolak; hanya teks yang boleh dipakai mencari
       if (typeof req.query.q !== 'string') {
         return res.status(400).json({ success: false, message: 'Kata kunci pencarian harus berupa teks.' });
       }
-      const q = bersihkanTeks(req.query.q);
+      q = bersihkanTeks(req.query.q);
       if (q.length > MAX_CARI) {
         return res.status(400).json({ success: false, message: `Kata kunci maksimal ${MAX_CARI} karakter.` });
       }
-      if (q) {
-        // Nilai dikirim sebagai parameter, bukan digabung ke teks SQL
-        where.topik = { [Op.like]: `%${escapeLike(q)}%` };
-      }
     }
 
-    const baris = await Riwayat.findAll({
-      where,
-      order: [['createdAt', 'DESC']],
-      limit: BATAS_DAFTAR,
-    });
+    const baris = await riwayatService.daftarRiwayat({ jenis: req.query.jenis, q });
     return res.json({ success: true, data: baris.map((r) => bentukItem(r, false)) });
   } catch (err) {
     return tanganiError(res, err, 'Gagal memuat riwayat.');
@@ -94,7 +75,7 @@ async function detail(req, res) {
     return res.status(400).json({ success: false, message: 'ID tidak valid.' });
   }
   try {
-    const r = await Riwayat.findByPk(id);
+    const r = await riwayatService.ambilRiwayat(id);
     if (!r) {
       return res.status(404).json({ success: false, message: 'Riwayat tidak ditemukan.' });
     }
@@ -111,7 +92,7 @@ async function remove(req, res) {
     return res.status(400).json({ success: false, message: 'ID tidak valid.' });
   }
   try {
-    const terhapus = await Riwayat.destroy({ where: { id } });
+    const terhapus = await riwayatService.hapusRiwayat(id);
     if (!terhapus) {
       return res.status(404).json({ success: false, message: 'Riwayat tidak ditemukan.' });
     }
@@ -137,17 +118,15 @@ async function setKuis(req, res) {
     return res.status(400).json({ success: false, message: 'untukKuis harus true atau false.' });
   }
   try {
-    const r = await Riwayat.findByPk(id);
+    const r = await riwayatService.aturKuis(id, untukKuis);
     if (!r) {
       return res.status(404).json({ success: false, message: 'Riwayat tidak ditemukan.' });
     }
-    if (r.jenis !== 'soal') {
-      return res.status(400).json({ success: false, message: 'Hanya soal yang bisa dijadikan kuis.' });
-    }
-    r.untukKuis = untukKuis;
-    await r.save();
     return res.json({ success: true, data: bentukItem(r, false) });
   } catch (err) {
+    if (err.code === 'BUKAN_SOAL') {
+      return res.status(400).json({ success: false, message: 'Hanya soal yang bisa dijadikan kuis.' });
+    }
     return tanganiError(res, err, 'Gagal mengubah status kuis.');
   }
 }
