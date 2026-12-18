@@ -16,6 +16,7 @@ const soalRoutes = require('./routes/soal.routes');
 const riwayatRoutes = require('./routes/riwayat.routes');
 const kuisRoutes = require('./routes/kuis.routes');
 const pageController = require('./controllers/page.controller');
+const { startBot } = require('./bot/bot');
 
 const app = express();
 
@@ -59,6 +60,7 @@ if (require.main === module) {
 
   app.listen(port, () => {
     console.log(`${appName} berjalan di http://localhost:${port}`);
+    startBot();
   });
 }
 

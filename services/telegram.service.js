@@ -28,6 +28,27 @@ function formatWaktu(date = new Date()) {
   return `${valid.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB`;
 }
 
+// Memotong teks panjang dan mengganti spasi/baris baru beruntun menjadi satu spasi
+function potongTeks(teks, maks = 60) {
+  const bersih = String(teks ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (bersih.length <= maks) {
+    return bersih;
+  }
+  return `${bersih.slice(0, maks)}…`;
+}
+
+// Menyembunyikan nilai TELEGRAM_BOT_TOKEN di teks log dengan '***'
+function maskToken(teks) {
+  const hasil = String(teks ?? '');
+  const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  if (!token) {
+    return hasil;
+  }
+  return hasil.split(token).join('***');
+}
+
 // Mengirim pesan teks polos ke admin Telegram tanpa melempar error jika gagal
 async function kirimPesanAdmin(teks) {
   if (!bot) return false;
@@ -39,7 +60,7 @@ async function kirimPesanAdmin(teks) {
     await bot.sendMessage(adminId, String(teks));
     return true;
   } catch (err) {
-    console.error('Gagal mengirim notifikasi Telegram:', err && err.message ? err.message : err);
+    console.error('Gagal mengirim notifikasi Telegram:', maskToken(err && err.message ? err.message : err));
     return false;
   }
 }
@@ -56,7 +77,7 @@ async function kirimNotifikasiRiwayatBaru(riwayat) {
         : jenisAsli === 'soal'
           ? 'Soal'
           : jenisAsli.charAt(0).toUpperCase() + jenisAsli.slice(1);
-    const topik = riwayat && riwayat.topik ? String(riwayat.topik) : '-';
+    const topik = riwayat && riwayat.topik ? potongTeks(riwayat.topik) || '-' : '-';
 
     const pesan = [
       '📚 Riwayat baru tersimpan',
@@ -68,7 +89,7 @@ async function kirimNotifikasiRiwayatBaru(riwayat) {
 
     return await kirimPesanAdmin(pesan);
   } catch (err) {
-    console.error('Gagal memformat notifikasi riwayat:', err && err.message ? err.message : err);
+    console.error('Gagal memformat notifikasi riwayat:', maskToken(err && err.message ? err.message : err));
     return false;
   }
 }
@@ -78,7 +99,7 @@ async function kirimNotifikasiKuis(riwayat) {
   if (!bot) return false;
 
   try {
-    const topik = riwayat && riwayat.topik ? String(riwayat.topik) : '-';
+    const topik = riwayat && riwayat.topik ? potongTeks(riwayat.topik) || '-' : '-';
     const status = riwayat && riwayat.untukKuis ? 'Aktif untuk kuis' : 'Dinonaktifkan';
 
     const pesan = [
@@ -91,7 +112,7 @@ async function kirimNotifikasiKuis(riwayat) {
 
     return await kirimPesanAdmin(pesan);
   } catch (err) {
-    console.error('Gagal memformat notifikasi kuis:', err && err.message ? err.message : err);
+    console.error('Gagal memformat notifikasi kuis:', maskToken(err && err.message ? err.message : err));
     return false;
   }
 }
@@ -122,7 +143,7 @@ async function kirimNotifikasiAiGagal(err) {
     terakhirNotifAiGagal = sekarang;
     return await kirimPesanAdmin(pesan);
   } catch (error) {
-    console.error('Gagal memformat notifikasi AI:', error && error.message ? error.message : error);
+    console.error('Gagal memformat notifikasi AI:', maskToken(error && error.message ? error.message : error));
     return false;
   }
 }
@@ -130,6 +151,8 @@ async function kirimNotifikasiAiGagal(err) {
 module.exports = {
   adalahAdmin,
   formatWaktu,
+  potongTeks,
+  maskToken,
   kirimPesanAdmin,
   kirimNotifikasiRiwayatBaru,
   kirimNotifikasiKuis,
