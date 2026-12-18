@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const Riwayat = require('../models/riwayat.model');
+const telegramService = require('./telegram.service');
 
 const BATAS_DAFTAR = 50;
 
@@ -11,7 +12,9 @@ function escapeLike(teks) {
 // Menyimpan data materi atau soal baru ke database
 async function simpanRiwayat(data) {
   const { jenis, topik, isi } = data;
-  return Riwayat.create({ jenis, topik, isi });
+  const hasil = await Riwayat.create({ jenis, topik, isi });
+  telegramService.kirimNotifikasiRiwayatBaru(hasil);
+  return hasil;
 }
 
 // Mengambil daftar riwayat dengan filter jenis, pencarian topik, dan batas jumlah baris opsional
@@ -60,6 +63,7 @@ async function aturKuis(id, untukKuis) {
   }
   r.untukKuis = untukKuis;
   await r.save();
+  telegramService.kirimNotifikasiKuis(r);
   return r;
 }
 

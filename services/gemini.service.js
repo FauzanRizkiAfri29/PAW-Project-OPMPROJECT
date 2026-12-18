@@ -1,5 +1,6 @@
 const { ai, MODEL } = require("../config/gemini");
 const { buildSystemInstruction } = require("../config/aiPrompt");
+const telegramService = require("./telegram.service");
 
 const MAX_RETRY = 3;
 const RETRYABLE_STATUS = [429, 500, 503];
@@ -22,6 +23,7 @@ async function generateTextWithMetrics(contents, systemInstruction, extraConfig 
   if (!ai) {
     const err = new Error("GEMINI_API_KEY belum diisi di file .env");
     err.code = "NO_API_KEY";
+    telegramService.kirimNotifikasiAiGagal(err);
     throw err;
   }
   let lastError;
@@ -62,6 +64,7 @@ async function generateTextWithMetrics(contents, systemInstruction, extraConfig 
     }
   }
 
+  telegramService.kirimNotifikasiAiGagal(lastError);
   throw lastError;
 }
 
