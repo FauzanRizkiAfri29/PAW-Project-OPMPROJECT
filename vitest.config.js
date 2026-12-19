@@ -8,6 +8,7 @@ module.exports = defineConfig({
       provider: 'v8',
       include: [
         'app.js',
+        'bot/**/*.js',
         'config/**/*.js',
         'controllers/**/*.js',
         'middlewares/**/*.js',

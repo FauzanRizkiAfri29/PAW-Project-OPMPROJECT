@@ -2,10 +2,10 @@
 
 ## 1. Identitas dan Tujuan
 
-- Nama / NIM: [isi nama dan NIM]
+- Nama / NIM: Admaja Bahari / 20230140052
 - Kelompok / Kelas: Kelompok 1, Kelas E
 - Tautan repositori: https://github.com/FauzanRizkiAfri29/PAW-Project-OPMPROJECT.git
-- Tanggal pengujian: 19 Desember 2026
+- Tanggal pengujian: 18-19 Desember 2026
 - Project: TanyaPAI-Ai, asisten belajar PAI untuk siswa kelas IV SD Negeri Bagelen (Kelompok 1, Kelas E)
 
 Tujuan praktikum ini adalah mengintegrasikan Telegram Bot ke dalam aplikasi web TanyaPAI-Ai sebagai kanal notifikasi otomatis bagi admin/guru serta antarmuka perintah pemantauan ringkasan data dan riwayat secara cepat, dengan tetap menjaga prinsip DRY (*Don't Repeat Yourself*), keamanan kredensial, dan kelancaran respons aplikasi web.
@@ -100,10 +100,13 @@ Pertimbangan perancangan notifikasi:
 - **Dipanggil tanpa `await` (non-blocking):** Semua pemanggilan notifikasi dilakukan tanpa `await` dan seluruh logika di `services/telegram.service.js` dibungkus `try/catch` serta mengecek `if (!bot) return false;` paling awal. Dengan demikian, gangguan jaringan ke Telegram tidak akan memperlambat atau menggagalkan respons HTTP kepada guru maupun siswa.
 - **Jeda anti-spam 60 detik:** `kirimNotifikasiAiGagal` menyimpan stempel waktu notifikasi terakhir pada variabel modul `terakhirNotifAiGagal`. Jika terjadi kegagalan AI beruntun dalam kurun kurang dari 60 detik (`JEDA_NOTIF_AI_MS = 60 * 1000`), notifikasi berikutnya dilewati agar admin tidak dibanjiri pesan serupa.
 
-![Notifikasi riwayat baru](screenshots/week14/03-notif-riwayat-baru.png)
-![Notifikasi status kuis](screenshots/week14/04-notif-status-kuis.png)
+![Notifikasi riwayat baru](screenshots/week14/03-notif-riwayat.png)
+![Notifikasi status kuis](screenshots/week14/04-notif-kuis.png)
 ![Notifikasi layanan AI bermasalah](screenshots/week14/05-notif-ai-gagal.png)
-![Jeda anti-spam notifikasi AI](screenshots/week14/06-notif-ai-antispam.png)
+![Pesan error di web saat API key kosong](screenshots/week14/06-web-ai-gagal.png)
+![Notifikasi AI gagal berulang: tiap notifikasi hanya terkirim setelah jeda lebih dari 60 detik (13.36.11 dan 13.38.11 WIB)](screenshots/week14/06b-notif-ai-antispam.png)
+
+Penahanan notifikasi di bawah 60 detik diuji otomatis pada `tests/unit/services/telegram.service.test.js`.
 
 ## 7. Bot Command
 
@@ -125,7 +128,7 @@ Aturan hak akses dan penanganan non-admin:
 ![Perintah /start admin](screenshots/week14/07-cmd-start.png)
 ![Perintah /statistik admin](screenshots/week14/08-cmd-statistik.png)
 ![Perintah /materi dan /soal](screenshots/week14/09-cmd-materi-soal.png)
-![Penolakan perintah non-admin](screenshots/week14/10-cmd-non-admin.png)
+![Penolakan perintah non-admin](screenshots/week14/10-non-admin.png)
 
 ## 8. Long Polling
 
@@ -142,8 +145,8 @@ Pengaturan lokasi penyalaan polling:
 - Polling baru dinyalakan melalui `bot.startPolling()` di dalam fungsi `startBot()` pada `bot/bot.js` (dilengkapi guard `sudahJalan` agar tidak berjalan dua kali serta listener `polling_error`).
 - `startBot()` hanya dipanggil di `app.js` di dalam blok `if (require.main === module)` setelah `app.listen(...)`. Karena Vitest dan Supertest meng-import `app.js` sebagai modul (bukan menjalankannya langsung), blok tersebut tidak dieksekusi sehingga test tidak pernah menyalakan bot maupun membuka koneksi jaringan ke Telegram.
 
-![Server dan bot long polling aktif](screenshots/week14/11-server-polling-aktif.png)
-![Peringatan saat token kosong tanpa crash](screenshots/week14/12-token-kosong-warning.png)
+![Server dan bot long polling aktif](screenshots/week14/11-long-polling.png)
+![Peringatan saat token kosong tanpa crash](screenshots/week14/12-bot-nonaktif.png)
 
 ## 9. Penerapan Prinsip DRY
 
@@ -183,13 +186,17 @@ Pengujian otomatis dijalankan di luar sandbox (agar Supertest pada test integras
 
 | File / Cakupan | % Stmts | % Branch | % Funcs | % Lines |
 |---|---|---|---|---|
-| **All files (Total)** | **88.38%** | **78.71%** | **85.55%** | **88.49%** |
+| **All files (Total)** | **86.6%** | **75.53%** | **82.24%** | **87.26%** |
+| `bot/bot.js` | 41.66% | 6.25% | 25% | 41.66% |
+| `bot/handlers/start.handler.js` | 78.57% | 61.53% | 66.66% | 84.61% |
+| `bot/handlers/statistik.handler.js` | 93.33% | 84.61% | 66.66% | 100% |
+| `bot/handlers/riwayat.handler.js` | 85.29% | 73.52% | 85.71% | 93.54% |
 | `services/riwayat.service.js` | 100% | 100% | 100% | 100% |
 | `services/telegram.service.js` | 89.55% | 74.71% | 100% | 90.32% |
 | `services/gemini.service.js` | 78.04% | 80.64% | 100% | 78.37% |
 | `config/telegram.js` | 54.54% | 22.22% | 100% | 54.54% |
 
-*(Catatan: folder `bot/` belum tercantum dalam daftar `coverage.include` pada `vitest.config.js`, namun seluruh handler dan `startBot` telah diuji pada `tests/unit/bot/handlers.test.js` dengan 10 test lulus).*
+Seluruh berkas pada folder `bot/**` kini ikut dihitung dalam laporan coverage setelah ditambahkan ke `coverage.include` di `vitest.config.js`.
 
 Penjelasan singkat unit test baru yang ditambahkan:
 
@@ -199,18 +206,18 @@ Penjelasan singkat unit test baru yang ditambahkan:
 - **`tests/unit/services/gemini.service.test.js` (+1 test, total 6 test):** Memverifikasi bahwa saat `ai.models.generateContent` menolak dengan error non-retryable, `telegramService.kirimNotifikasiAiGagal` terpanggil tepat satu kali sebelum error diteruskan ke pemanggil.
 
 ![Hasil eksekusi npm test](screenshots/week14/13-npm-test.png)
-![Hasil cakupan kode test:coverage](screenshots/week14/14-test-coverage.png)
+![Hasil cakupan kode test:coverage](screenshots/week14/14-coverage.png)
 
 ## 11. Kendala dan Solusi
 
-Beberapa kendala nyata yang ditemui selama implementasi dan pengujian beserta solusinya:
+Kendala yang ditemui dan risiko yang diantisipasi selama implementasi dan pengujian:
 
 1. **Username bot ditolak oleh BotFather:** Saat pembuatan bot, username yang mengandung tanda titik (`.`) atau tanda hubung (`-`) ditolak. Aturan Telegram hanya mengizinkan huruf, angka, dan underscore (`_`), serta wajib diakhiri kata `bot`. Solusinya menggunakan username `JarviczPai_bot`.
 2. **Error `403` `"the bot can't send messages to the bot"`:** Terjadi ketika `TELEGRAM_CHAT_ID` keliru diisi dengan ID milik bot itu sendiri (bot tidak diizinkan mengirim pesan ke sesama bot). Solusinya mengganti `TELEGRAM_CHAT_ID` dengan Chat ID akun pengguna admin yang didapat dari `@userinfobot` atau hasil `getUpdates`.
-3. **Breaking change pada `node-telegram-bot-api` v2.5.0:** Perintah `npm install node-telegram-bot-api` tanpa versi spesifik menarik rilis v2.5.0 yang mengubah ekspor default menjadi named export `{ Bot }` sehingga `new TelegramBot(token, { polling: false })` gagal dengan `TypeError: TelegramBot is not a constructor`. Solusinya memasang versi `^0.66.0` yang kompatibel dengan API v0.x dan pola `startPolling()`.
+3. **Breaking change pada `node-telegram-bot-api` v2.5.0:** IDE memperingatkan sebelum kode dijalankan bahwa instalasi tanpa versi menarik rilis v2.5.0 yang mengubah bentuk ekspor menjadi `{ Bot }` sehingga tidak cocok dengan pola `new TelegramBot(token, options)`. Solusinya dipilih menurunkan ke versi `^0.66.0` agar sesuai dengan pola `new TelegramBot(token, options)` dan `startPolling()`.
 4. **Test integrasi gagal `EACCES` di sandbox IDE:** Saat menjalankan `npm test` di dalam terminal sandbox, seluruh 24 test integrasi Supertest gagal dengan `Error: connect EACCES 127.0.0.1` karena pembatasan koneksi socket lokal oleh sandbox. Solusinya menjalankan `npm test` dan `npm run test:coverage` di luar sandbox agar Supertest dapat mengakses loopback lokal.
-5. **Risiko error `409 Conflict` pada polling:** Telegram hanya mengizinkan satu koneksi `getUpdates` (Long Polling) aktif per token bot; menjalankan dua proses aplikasi sekaligus memicu `409 Conflict`. Solusinya memastikan hanya satu proses server yang berjalan pada satu waktu, memberi guard `sudahJalan` di `bot/bot.js`, serta menjaga `polling: false` saat inisialisasi dan `null` saat `NODE_ENV === 'test'`.
-6. **Notifikasi tidak boleh mengganggu respons web:** Pengiriman notifikasi Telegram bergantung pada jaringan eksternal sehingga berpotensi memperlambat atau menggagalkan request pengguna web jika terjadi error. Solusinya memanggil fungsi notifikasi tanpa `await` (non-blocking) dan membungkus seluruh isi fungsi pengiriman dengan `try/catch` agar tidak pernah melempar error ke caller.
+5. **Risiko yang diantisipasi: error `409 Conflict` pada polling:** Telegram hanya mengizinkan satu koneksi `getUpdates` (Long Polling) aktif per token bot; menjalankan dua proses aplikasi sekaligus memicu `409 Conflict`. Solusinya memastikan hanya satu proses server yang berjalan pada satu waktu, memberi guard `sudahJalan` di `bot/bot.js`, serta menjaga `polling: false` saat inisialisasi dan `null` saat `NODE_ENV === 'test'`.
+6. **Risiko yang diantisipasi: notifikasi tidak boleh mengganggu respons web:** Pengiriman notifikasi Telegram bergantung pada jaringan eksternal sehingga berpotensi memperlambat atau menggagalkan request pengguna web jika terjadi error. Solusinya memanggil fungsi notifikasi tanpa `await` (non-blocking) dan membungkus seluruh isi fungsi pengiriman dengan `try/catch` agar tidak pernah melempar error ke caller.
 
 ## 12. Keamanan
 
@@ -230,5 +237,6 @@ Daftar commit `Week14(telegram)` dari `git log --oneline`:
 - `0d49f42 Week14(telegram): add admin notifications for riwayat, kuis, and ai failure`
 - `0bacf2e Week14(telegram): add admin bot commands with long polling`
 - `2aaefcd Week14(telegram): add unit tests for telegram service, riwayat service, and bot handlers`
+- `53cf80f Week14(telegram): document integration testing`
 
-**Kesimpulan:** Integrasi Telegram Bot pada TanyaPAI-Ai berhasil dibangun dalam satu proses bersama Express menggunakan Long Polling, dilengkapi tiga notifikasi otomatis non-blocking dan empat command admin (`/start`, `/statistik`, `/materi`, `/soal`). Refactor ke `services/riwayat.service.js` menjaga prinsip DRY antara web dan bot tanpa mengubah perilaku aplikasi web, dan seluruh 123 pengujian otomatis (12 file test) lulus dengan total cakupan kode 88,38% statements (100% pada `riwayat.service.js` dan 89,55% pada `telegram.service.js`).
+**Kesimpulan:** Integrasi Telegram Bot pada TanyaPAI-Ai berhasil dibangun dalam satu proses bersama Express menggunakan Long Polling, dilengkapi tiga notifikasi otomatis non-blocking dan empat command admin (`/start`, `/statistik`, `/materi`, `/soal`). Refactor ke `services/riwayat.service.js` menjaga prinsip DRY antara web dan bot tanpa mengubah perilaku aplikasi web, dan seluruh 123 pengujian otomatis (12 file test) lulus dengan total cakupan kode 86,6% statements (100% pada `riwayat.service.js` dan 89,55% pada `telegram.service.js`).
