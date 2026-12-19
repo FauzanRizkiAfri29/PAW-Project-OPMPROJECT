@@ -207,6 +207,7 @@ Penjelasan singkat unit test baru yang ditambahkan:
 
 ![Hasil eksekusi npm test](screenshots/week14/13-npm-test.png)
 ![Hasil cakupan kode test:coverage](screenshots/week14/14-coverage.png)
+![Cakupan kode folder services dan utils](screenshots/week14/14b-coverage-services.png)
 
 ## 11. Kendala dan Solusi
 
