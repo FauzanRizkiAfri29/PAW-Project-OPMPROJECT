@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const { ai } = require('../../../config/gemini');
+const telegramService = require('../../../services/telegram.service');
 const { generateText, generateReply } = require('../../../services/gemini.service');
 
 afterEach(() => {
@@ -50,5 +51,15 @@ describe('gemini.service', () => {
 
     await expect(generateText('hai', 'instruksi')).rejects.toThrow('kunci salah');
     expect(mock).toHaveBeenCalledTimes(1);
+  });
+
+  it('memanggil kirimNotifikasiAiGagal tepat satu kali saat Gemini gagal', async () => {
+    vi.spyOn(ai.models, 'generateContent').mockRejectedValue(
+      Object.assign(new Error('kunci salah'), { status: 401 })
+    );
+    const notifSpy = vi.spyOn(telegramService, 'kirimNotifikasiAiGagal').mockResolvedValue(false);
+
+    await expect(generateText('hai', 'instruksi')).rejects.toThrow('kunci salah');
+    expect(notifSpy).toHaveBeenCalledTimes(1);
   });
 });
